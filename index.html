@@ -3,53 +3,76 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Label Generator (HTML only)</title>
-
+  <title>Label Generator - Closer Layout</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width:900px; margin:20px auto; padding:0 12px; }
-    label { display:block; margin-top:8px; font-weight:600; }
-    input, textarea { width:100%; padding:6px; box-sizing:border-box; }
+    body { font-family: Arial, Helvetica, sans-serif; max-width:980px; margin:18px auto; padding:0 12px; }
+    h1 { font-size:18px; }
+    label { display:block; margin-top:6px; font-weight:600; }
+    input, textarea { width:100%; padding:6px; box-sizing:border-box; font-size:13px; }
+    .row { display:flex; gap:8px; }
+    .col { flex:1; }
     .items { margin-top:12px; border:1px solid #ddd; padding:8px; }
     .item-row { display:flex; gap:6px; margin-bottom:6px; }
     .item-row input { flex:1; }
     button { margin-top:8px; padding:8px 12px; cursor:pointer; }
     .controls { display:flex; gap:8px; margin-top:12px; }
     small { color:#666; }
+    .note { margin-top:10px; color:#444; font-size:13px; }
   </style>
 </head>
 <body>
-  <h2>Generate Shipping Label (HTML/JS)</h2>
+  <h1>Label Generator — Layout mendekati contoh</h1>
 
   <form id="labelForm" onsubmit="event.preventDefault(); generatePdf();">
-    <label>Sender Name</label>
-    <input id="sender_name" value="SR FOOTWEAR">
-
-    <label>Sender Phone</label>
-    <input id="sender_phone" value="(021) 80061888">
+    <div class="row">
+      <div class="col">
+        <label>Sender Name</label>
+        <input id="sender_name" value="SR FOOTWEAR">
+      </div>
+      <div class="col">
+        <label>Sender Phone</label>
+        <input id="sender_phone" value="(021) 80061888">
+      </div>
+    </div>
 
     <label>Sender Address</label>
     <textarea id="sender_address">JAWA BARAT, CIANJUR, CIANJUR</textarea>
 
-    <label>Receiver Name</label>
-    <input id="receiver_name" value="Bu Cucu">
-
-    <label>Receiver Phone</label>
-    <input id="receiver_phone" value="(+62)895326662607">
+    <div class="row">
+      <div class="col">
+        <label>Receiver Name</label>
+        <input id="receiver_name" value="Bu Cucu">
+      </div>
+      <div class="col">
+        <label>Receiver Phone</label>
+        <input id="receiver_phone" value="(+62)895326662607">
+      </div>
+    </div>
 
     <label>Receiver Address</label>
     <textarea id="receiver_address">Jl. Pelangi, RT.01/RW.22, Deket warung Bu cucu, masuk gang, deket rumah Bu/pa RT, rumah pang ujung na</textarea>
 
-    <label>Tracking</label>
-    <input id="tracking" value="JY1153203354">
+    <div class="row">
+      <div class="col">
+        <label>Tracking</label>
+        <input id="tracking" value="JY1153203354">
+      </div>
+      <div class="col">
+        <label>Order ID</label>
+        <input id="order_id" value="585048369318233705">
+      </div>
+    </div>
 
-    <label>Order ID</label>
-    <input id="order_id" value="585048369318233705">
-
-    <label>QR Data (URL atau teks)</label>
-    <input id="qr_data" value="https://example.com/track/JY1153203354">
-
-    <label>Title</label>
-    <input id="title" value="WARUNG BU CUCU">
+    <div class="row">
+      <div class="col">
+        <label>QR Data</label>
+        <input id="qr_data" value="https://example.com/track/JY1153203354">
+      </div>
+      <div class="col">
+        <label>Title / Store</label>
+        <input id="title" value="WARUNG BU CUCU">
+      </div>
+    </div>
 
     <label>Marketplace</label>
     <input id="marketplace" value="tokopedia Shop">
@@ -65,23 +88,25 @@
 
     <div class="controls">
       <button type="submit">Generate PDF</button>
-      <button type="button" onclick="previewCanvas()">Preview Barcode / QR (console)</button>
+      <button type="button" onclick="preview()">Preview (console)</button>
     </div>
+
+    <p class="note">Rekomendasi: jalankan via local server (python -m http.server) untuk hasil paling stabil.</p>
   </form>
 
-  <!-- Hidden area for generating barcode/qr images -->
+  <!-- hidden canvases -->
   <div id="hidden" style="display:none">
     <canvas id="barcodeCanvas"></canvas>
     <div id="qrContainer"></div>
   </div>
 
-  <!-- Libraries -->
+  <!-- libs -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <script>
-    // Add initial items
+    // initial items
     function addItem(name='', sku='', qty='1') {
       const container = document.getElementById('itemsContainer');
       const row = document.createElement('div');
@@ -94,13 +119,11 @@
       `;
       container.appendChild(row);
     }
-
-    function escapeHtml(s){ return (s+'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
-
+    function escapeHtml(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
     addItem('Sandal Baim Anak Laki Laki','350-CJR19-15C','1');
     addItem('Karakter Jibbitz Roblox Sendal EVA','MACKER ROBLOX','1');
 
-    function collectFormData() {
+    function collect() {
       const items = [];
       document.querySelectorAll('#itemsContainer .item-row').forEach(r => {
         const name = r.querySelector('.iname').value;
@@ -125,17 +148,16 @@
       };
     }
 
-    // Create barcode (canvas) using JsBarcode
-    function makeBarcodeCanvas(text) {
+    // create large barcode canvas for quality
+    function createBarcodeCanvas(text, widthPx=2200, heightPx=520) {
       const canvas = document.getElementById('barcodeCanvas');
-      // adjust width/height for quality
-      canvas.width = 1200;
-      canvas.height = 300;
+      canvas.width = widthPx;
+      canvas.height = heightPx;
       JsBarcode(canvas, text, {
         format: "CODE128",
         displayValue: false,
-        height: 200,
-        width: 2,
+        height: heightPx * 0.7,
+        width: Math.max(1, Math.floor(widthPx / (text.length * 20))),
         margin: 10,
         background: "#ffffff",
         lineColor: "#000000"
@@ -143,174 +165,167 @@
       return canvas;
     }
 
-    // Create QR using QRCode.js (renders an <img> inside container)
-    function makeQrImage(qrText, size=260) {
+    function createQrElement(text, size=300) {
       const container = document.getElementById('qrContainer');
-      container.innerHTML = ''; // clear previous
-      const qr = new QRCode(container, {
-        text: qrText || '',
-        width: size,
-        height: size,
-        colorDark : "#000000",
-        colorLight : "#ffffff",
-        correctLevel : QRCode.CorrectLevel.H
-      });
-      // QRCode.js may create an img or canvas; find it
-      const el = container.querySelector('img') || container.querySelector('canvas');
-      return el;
+      container.innerHTML = '';
+      new QRCode(container, { text: text || '', width: size, height: size, colorDark:"#000000", colorLight:"#ffffff", correctLevel: QRCode.CorrectLevel.H });
+      return container.querySelector('img') || container.querySelector('canvas');
     }
 
-    // Preview helper (logs data URLs)
-    function previewCanvas() {
-      const data = collectFormData();
-      const bc = makeBarcodeCanvas(data.tracking);
-      const qrEl = makeQrImage(data.qr_data);
-      console.log('barcode dataURL:', bc.toDataURL('image/png').slice(0,80) + '...'); // trimmed
-      if (qrEl && qrEl.src) console.log('qr dataURL:', qrEl.src.slice(0,80) + '...');
-      else if (qrEl && qrEl.toDataURL) console.log('qr dataURL:', qrEl.toDataURL().slice(0,80) + '...');
-      else console.log('QR not found');
-      alert('Preview dibuat — cek console (trimmed data URLs).');
-    }
-
-    // Generate PDF using jsPDF
-    async function generatePdf() {
-      const data = collectFormData();
-      // page size example: 100 x 150 mm (custom) — ubah jika perlu
-      const pageWidth = 100; // mm
-      const pageHeight = 150; // mm
-
-      // create barcode and qr
-      const bcCanvas = makeBarcodeCanvas(data.tracking);
-      const qrEl = makeQrImage(data.qr_data, 260);
-
-      // get image data URLs
-      const bcDataUrl = bcCanvas.toDataURL('image/png');
-      let qrDataUrl = '';
+    function preview() {
+      const d = collect();
+      const bc = createBarcodeCanvas(d.tracking);
+      const qrEl = createQrElement(d.qr_data);
+      console.log('barcode size', bc.width, bc.height, 'dataURL starts', bc.toDataURL().slice(0,80));
       if (qrEl) {
-        if (qrEl.tagName === 'IMG') qrDataUrl = qrEl.src;
-        else if (qrEl.tagName === 'CANVAS') qrDataUrl = qrEl.toDataURL('image/png');
+        const src = qrEl.tagName === 'IMG' ? qrEl.src : qrEl.toDataURL();
+        console.log('qr dataURL starts', src.slice(0,80));
+      }
+      alert('Preview dibuat: cek console (Ctrl+Shift+J)');
+    }
+
+    async function generatePdf() {
+      const d = collect();
+      // PAGE SETTINGS (mm)
+      const pageW = 100; // mm (adjust to match your label)
+      const pageH = 150; // mm
+      const margin = 6;  // mm
+
+      // create images
+      const bcCanvas = createBarcodeCanvas(d.tracking, 2200, 520);
+      const bcData = bcCanvas.toDataURL('image/png');
+      const qrEl = createQrElement(d.qr_data, 300);
+      let qrData = '';
+      if (qrEl) qrData = qrEl.tagName === 'IMG' ? qrEl.src : qrEl.toDataURL();
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: [pageW, pageH] });
+
+      // Top header: left J&T, center EZ, right QR
+      doc.setFontSize(10);
+      doc.text("J&T EXPRESS", margin, margin + 3);
+      doc.setFontSize(8);
+      doc.text(d.sender_phone || '', margin, margin + 8);
+
+      doc.setFontSize(34);
+      doc.text("EZ", pageW/2, margin + 11, { align: 'center' });
+
+      if (qrData) {
+        const qrSize = 28; // mm
+        doc.addImage(qrData, 'PNG', pageW - margin - qrSize, margin, qrSize, qrSize);
       }
 
-      // create jsPDF
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: 'mm', format: [pageWidth, pageHeight] });
-
-      const margin = 6;
-      // Header: carrier + phone
-      doc.setFontSize(12);
-      doc.text("J&T EXPRESS", margin, margin + 4);
-      doc.setFontSize(8);
-      doc.text(data.sender_phone || '', margin, margin + 10);
-
-      // Big EZ center
-      doc.setFontSize(34);
-      doc.text("EZ", pageWidth / 2, margin + 18, { align: 'center' });
-
-      // QR: top-right
-      const qrSizeMM = 28; // mm
-      if (qrDataUrl) doc.addImage(qrDataUrl, 'PNG', pageWidth - margin - qrSizeMM, margin, qrSizeMM, qrSizeMM);
-
-      // Sender & Receiver boxes
-      const boxW = (pageWidth - margin * 3) / 2;
-      const boxH = 42;
-      const sx = margin;
-      const sy = margin + 28 + 2; // starting y
-      // sender box
+      // Draw thin border around whole label
       doc.setDrawColor(0);
-      doc.rect(sx, sy, boxW, boxH); // x,y,width,height
+      doc.setLineWidth(0.3);
+      doc.rect(3, 3, pageW - 6, pageH - 6);
+
+      // Sender & Receiver boxed area
+      const boxW = (pageW - margin*3)/2;
+      const boxH = 42; // mm
+      const sx = margin;
+      const sy = margin + 24;
+
+      // Sender box
+      doc.setLineWidth(0.4);
+      doc.rect(sx, sy, boxW, boxH);
       doc.setFontSize(7);
       doc.text("Pengirim / Sender:", sx + 2, sy + 5);
       doc.setFontSize(9);
-      doc.text(data.sender_name || '', sx + 2, sy + 12);
-      doc.text(data.sender_phone || '', sx + 2, sy + 18);
-      // wrapped address: simple split
+      doc.text(d.sender_name || '', sx + 2, sy + 12);
+      doc.text(d.sender_phone || '', sx + 2, sy + 18);
       doc.setFontSize(7.5);
-      wrapTextToDoc(doc, data.sender_address || '', sx + 2, sy + 26, boxW - 4, 4.0);
+      doc.splitTextToSize(d.sender_address || '', boxW - 6).forEach((line, i) => {
+        doc.text(line, sx + 2, sy + 26 + i*3.8);
+      });
 
-      // receiver box
-      const rx = margin + boxW + margin;
+      // Receiver box
+      const rx = sx + boxW + margin;
       doc.rect(rx, sy, boxW, boxH);
       doc.setFontSize(7);
       doc.text("Penerima / Receiver:", rx + 2, sy + 5);
       doc.setFontSize(9);
-      doc.text(data.receiver_name || '', rx + 2, sy + 12);
-      doc.text(data.receiver_phone || '', rx + 2, sy + 18);
+      doc.text(d.receiver_name || '', rx + 2, sy + 12);
+      doc.text(d.receiver_phone || '', rx + 2, sy + 18);
       doc.setFontSize(7.5);
-      wrapTextToDoc(doc, data.receiver_address || '', rx + 2, sy + 26, boxW - 4, 4.0);
+      doc.splitTextToSize(d.receiver_address || '', boxW - 6).forEach((line, i) => {
+        doc.text(line, rx + 2, sy + 26 + i*3.8);
+      });
 
-      // COD band (filled black)
+      // COD black band
       const bandY = sy + boxH + 4;
       const bandH = 12;
       doc.setFillColor(0,0,0);
-      doc.rect(margin, bandY, pageWidth - margin*2, bandH, 'F');
+      doc.rect(margin, bandY, pageW - margin*2, bandH, 'F');
       doc.setTextColor(255,255,255);
       doc.setFontSize(12);
-      doc.text("COD", pageWidth/2, bandY + 8, { align: 'center' });
+      doc.text("COD", pageW/2, bandY + 8, { align: 'center' });
       doc.setTextColor(0,0,0);
 
-      // Title under COD
+      // Title (store) under COD
       const titleY = bandY + bandH + 6;
       doc.setFontSize(12);
-      doc.text(data.title || '', pageWidth/2, titleY, { align: 'center' });
+      doc.text(d.title || '', pageW/2, titleY, { align: 'center' });
 
-      // Barcode area: add big barcode image
-      const barcodeYTop = titleY + 4;
-      // desired barcode width in mm and height
-      const bcWmm = pageWidth - margin*4;
-      const bcHmm = 35;
-      doc.addImage(bcDataUrl, 'PNG', (pageWidth - bcWmm)/2, barcodeYTop, bcWmm, bcHmm);
-
-      // tracking text under barcode
-      doc.setFontSize(10);
-      doc.text(data.tracking || '', pageWidth/2, barcodeYTop + bcHmm + 6, { align: 'center' });
-
-      // small order barcode (optional): draw smaller bs under tracking if order_id exists
-      if (data.order_id) {
-        // create small barcode for order id (reuse same canvas but regenerate)
-        const smallCanvas = document.createElement('canvas');
-        smallCanvas.width = 600; smallCanvas.height = 120;
-        JsBarcode(smallCanvas, data.order_id, { format: "CODE128", displayValue: false, height: 80, width: 1, margin: 8 });
-        const smallData = smallCanvas.toDataURL('image/png');
-        const smallWmm = pageWidth * 0.7;
-        const smallHmm = 10;
-        doc.addImage(smallData, 'PNG', (pageWidth-smallWmm)/2, barcodeYTop + bcHmm + 10, smallWmm, smallHmm);
-        doc.setFontSize(7);
-        doc.text("Order Id: " + data.order_id, pageWidth/2, barcodeYTop + bcHmm + 22, { align: 'center' });
+      // Big SKU under title (large font)
+      const skuY = titleY + 7;
+      const primarySku = d.items && d.items.length ? (d.items[0].sku || '') : '';
+      if (primarySku) {
+        doc.setFontSize(20);
+        doc.text(primarySku, pageW/2, skuY, { align: 'center' });
       }
 
-      // Products table area (simple)
-      let prodY = barcodeYTop + bcHmm + 28;
+      // Big barcode
+      const barcodeY = skuY + 6;
+      const bcWidthMM = pageW - margin*6;
+      const bcHeightMM = 36;
+      doc.addImage(bcData, 'PNG', (pageW - bcWidthMM)/2, barcodeY, bcWidthMM, bcHeightMM);
+
+      // Tracking number below barcode (bold-ish)
+      const trackY = barcodeY + bcHeightMM + 6;
+      doc.setFontSize(11);
+      doc.text(d.tracking || '', pageW/2, trackY, { align: 'center' });
+
+      // Small order barcode if present
+      if (d.order_id) {
+        // make a smaller canvas for order id
+        const small = document.createElement('canvas');
+        small.width = 1200; small.height = 220;
+        JsBarcode(small, d.order_id, { format: "CODE128", displayValue: false, height: 150, width: 1.2, margin: 8 });
+        const smallData = small.toDataURL('image/png');
+        const smallW = pageW*0.6;
+        const smallH = 10;
+        doc.addImage(smallData, 'PNG', (pageW - smallW)/2, trackY + 4, smallW, smallH);
+        doc.setFontSize(7);
+        doc.text("Order Id: " + d.order_id, pageW/2, trackY + 4 + smallH + 4, { align: 'center' });
+      }
+
+      // Products table-like list near bottom
+      let prodY = pageH - 45;
       doc.setFontSize(8);
-      doc.text("Product Name", margin, prodY);
-      doc.text("SKU", pageWidth - margin - 40, prodY);
-      doc.text("Qty", pageWidth - margin, prodY);
+      doc.text("Product Name", margin + 2, prodY);
+      doc.text("SKU", pageW - margin - 40, prodY);
+      doc.text("Qty", pageW - margin, prodY);
       prodY += 6;
       doc.setFontSize(7);
-      data.items.forEach(item => {
-        // name may be long, wrap if needed
-        const maxNameWidth = pageWidth - margin*2 - 70;
-        wrapTextToDoc(doc, item.name, margin, prodY, maxNameWidth, 3.5);
-        doc.text(item.sku || '', pageWidth - margin - 40, prodY);
-        doc.text(String(item.qty || 1), pageWidth - margin, prodY);
+      d.items.forEach(item => {
+        // wrap name to approx width
+        const maxNameW = pageW - margin*2 - 70;
+        doc.splitTextToSize(item.name || '', maxNameW).forEach((line, i) => {
+          doc.text(line, margin + 2, prodY + i*4);
+        });
+        doc.text(item.sku || '', pageW - margin - 40, prodY);
+        doc.text(String(item.qty || 1), pageW - margin, prodY);
         prodY += 8;
       });
 
-      // footer
+      // Footer: marketplace and printed time
       doc.setFontSize(7);
-      doc.text(data.marketplace || '', margin, pageHeight - margin - 4);
-      doc.text("Printed: " + data.printed_at, pageWidth - margin, pageHeight - margin - 4, { align: 'right' });
+      doc.text(d.marketplace || '', margin + 2, pageH - 8);
+      doc.text("Printed: " + d.printed_at, pageW - margin - 2, pageH - 8, { align: 'right' });
 
-      // save PDF
+      // Save
       doc.save('label.pdf');
-    }
-
-    // helper to wrap simple text on jsPDF; increases y by lineHeight mm
-    function wrapTextToDoc(doc, text, x, y, maxWidthMM, lineHeightMM) {
-      const split = doc.splitTextToSize(text, maxWidthMM);
-      split.forEach((line, i) => {
-        doc.text(line, x, y + i * lineHeightMM);
-      });
-      return y + split.length * lineHeightMM;
     }
   </script>
 </body>
